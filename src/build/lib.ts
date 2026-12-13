@@ -1,15 +1,14 @@
-import {createHash} from 'crypto';
+import {createHash} from 'node:crypto';
+import fs from 'node:fs/promises';
 import {Feed} from 'feed';
 import {minify} from 'csso';
-import {transform as tempuraTransform} from 'tempura/esbuild';
+import {esbuild as tempura} from 'tempura/plugins';
 import esbuild from 'esbuild';
-import frontmatter from 'frontmatter';
-import fse from 'fs-extra';
 import MarkdownIt from 'markdown-it';
 import mdAnchor from 'markdown-it-anchor';
 import mdHighlight from 'markdown-it-highlightjs';
-import path from 'path';
-import tinydate from 'tinydate';
+import path from 'node:path';
+import {parse as parseYAML} from 'yaml';
 
 import type {Page, Post, RSSItem, Site} from '../shared/types.ts';
 import {HASH_CHARS} from '../shared/constants.ts';
@@ -35,21 +34,36 @@ const md = new MarkdownIt({
 		code: false,
 	});
 
-const timestamp = tinydate('[{HH}:{mm}:{ss}] ');
+const frontMatterRegexp = /^---\r?\n([\s\S]*?)^---\r?\n/m;
 const dateRegexp = /(?<year>\d{4})\/(?<month>\d{2})\/(?<day>\d{2})/;
 
 const assetManifest: Record<string, string> = {};
 
 export function log(...data: Array<unknown>): void {
-	console.log(timestamp(new Date()), ...data);
+	const time = new Date().toTimeString().slice(0, 8);
+	console.log(`[${time}] `, ...data);
+}
+
+// Returns the paths matching the glob patterns, in a stable order.
+export async function glob(patterns: string | Array<string>) {
+	return (await Array.fromAsync(fs.glob(patterns))).sort();
+}
+
+export async function readJSON(file: string) {
+	return JSON.parse(await fs.readFile(file, 'utf8'));
+}
+
+async function writeJSON(file: string, data: unknown): Promise<void> {
+	await fs.writeFile(file, JSON.stringify(data) + '\n');
 }
 
 export async function clean(): Promise<void> {
-	await fse.emptyDir(BUILD_DIR);
+	await fs.rm(BUILD_DIR, {force: true, recursive: true});
+	await fs.mkdir(BUILD_DIR);
 }
 
 export async function copyStatic(): Promise<void> {
-	await fse.copy(STATIC_DIR, path.join(BUILD_DIR, STATIC_DIR));
+	await fs.cp(STATIC_DIR, path.join(BUILD_DIR, STATIC_DIR), {recursive: true});
 }
 
 export function postToJSONFileName(file: string): string {
@@ -74,27 +88,25 @@ function parseDateFromFilename(file: string): string {
 }
 
 export async function processMarkdown(file: string) {
-	const rawContents = await fse.readFile(file, {encoding: 'utf8'});
-	const {
-		content,
-		data,
-	}: {
-		content: string;
-		data: Page;
-	} = frontmatter(rawContents);
-	const html = md.render(content);
+	const rawContents = await fs.readFile(file, {encoding: 'utf8'});
+	const match = frontMatterRegexp.exec(rawContents);
+	if (match?.index !== 0) {
+		throw new Error(`Unable to parse front matter from ${file}`);
+	}
+	const data: Page = parseYAML(match[1]) ?? {};
+	const html = md.render(rawContents.slice(match[0].length));
 
 	const jsonFile = postToJSONFileName(file);
 
 	data.date = parseDateFromFilename(jsonFile);
 	data.url = jsonFilenameToURL(jsonFile);
 
-	await fse.ensureDir(path.dirname(jsonFile));
+	await fs.mkdir(path.dirname(jsonFile), {recursive: true});
 	const post: Post = {
 		content: html,
 		page: data,
 	};
-	await fse.writeJSON(jsonFile, post);
+	await writeJSON(jsonFile, post);
 
 	return {data, html, jsonFile};
 }
@@ -105,7 +117,7 @@ export function sortPosts(posts: Array<RSSItem>) {
 
 export async function writeCollections(posts: Array<RSSItem>): Promise<void> {
 	const file = path.join(BUILD_DIR, STATIC_DIR, 'collections.json');
-	await fse.writeJSON(file, {
+	await writeJSON(file, {
 		// Remove the html field, which was used for the RSS feed, before we
 		// serialize it.
 		posts: posts.map((post) => {
@@ -133,7 +145,7 @@ export async function bundleSWJS(file: string): Promise<string> {
 		// The Cloudflare Worker is an ES module; the browser SW is a classic script.
 		format: name === CF_SW ? 'esm' : 'iife',
 		minify: process.env.ENVIRONMENT_NAME === 'staging' ? false : true,
-		plugins: [tempuraTransform()],
+		plugins: [tempura.transform()],
 	});
 
 	return outfile;
@@ -143,7 +155,7 @@ export async function bundleSWJS(file: string): Promise<string> {
 // uploaded as publicly served static assets.
 export async function writeAssetsIgnore(): Promise<string> {
 	const assetsIgnoreFile = path.join(BUILD_DIR, '.assetsignore');
-	await fse.writeFile(
+	await fs.writeFile(
 		assetsIgnoreFile,
 		[`${CF_SW}.js`, 'asset-manifest.json'].join('\n') + '\n',
 	);
@@ -167,7 +179,7 @@ export async function bundleWindowJS(file: string): Promise<string> {
 }
 
 export async function getHash(pathToFile: string): Promise<string> {
-	const contents = await fse.readFile(pathToFile);
+	const contents = await fs.readFile(pathToFile);
 
 	const hash = createHash('sha256');
 	hash.update(contents);
@@ -180,7 +192,7 @@ export function getHashedFilename(pathToFile: string, hash: string) {
 }
 
 export async function generateRSS(posts: Array<RSSItem>): Promise<string> {
-	const site: Site = await fse.readJSON(SITE_JSON);
+	const site: Site = await readJSON(SITE_JSON);
 
 	const feed = new Feed({
 		author: {
@@ -200,8 +212,10 @@ export async function generateRSS(posts: Array<RSSItem>): Promise<string> {
 	for (const post of posts) {
 		feed.addItem({
 			title: post.title,
+			// The id (RSS guid) stays relative so that existing subscribers don't
+			// see every post as new; feed requires the link to be absolute.
 			id: post.url,
-			link: post.url,
+			link: new URL(post.url, site.url).href,
 			description: post.excerpt,
 			date: new Date(post.date),
 			content: post.html,
@@ -215,7 +229,7 @@ export async function generateRSS(posts: Array<RSSItem>): Promise<string> {
 	}
 
 	const file = path.join(BUILD_DIR, site.rssFeed);
-	await fse.writeFile(file, feed.rss2());
+	await fs.writeFile(file, feed.rss2());
 
 	return file;
 }
@@ -223,9 +237,9 @@ export async function generateRSS(posts: Array<RSSItem>): Promise<string> {
 export async function minifyCSS(file: string): Promise<string> {
 	const basename = path.basename(file);
 	const outfile = path.join(BUILD_DIR, STATIC_DIR, basename);
-	const rawCSS = await fse.readFile(file, 'utf-8');
+	const rawCSS = await fs.readFile(file, 'utf-8');
 	const minifiedCSS = minify(rawCSS).css;
-	await fse.writeFile(outfile, minifiedCSS);
+	await fs.writeFile(outfile, minifiedCSS);
 
 	return outfile;
 }
@@ -235,14 +249,14 @@ export async function hashFiles(files: Array<string>): Promise<void> {
 		const basename = path.basename(file);
 		const hash = await getHash(file);
 		const hashedFilename = getHashedFilename(file, hash);
-		await fse.rename(file, hashedFilename);
+		await fs.rename(file, hashedFilename);
 		assetManifest[basename] = '/' + path.relative(BUILD_DIR, hashedFilename);
 	}
 }
 
 export async function writeManifest(): Promise<string> {
 	const outfile = path.join(BUILD_DIR, 'asset-manifest.json');
-	await fse.writeJSON(outfile, assetManifest);
+	await writeJSON(outfile, assetManifest);
 
 	return outfile;
 }

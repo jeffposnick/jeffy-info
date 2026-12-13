@@ -101,7 +101,7 @@ const loadStatic = async (event, urlOverride) => {
 					const absoluteURLString = new URL(urlOverride, request.url).href;
 					return mapRequestToAsset(new Request(absoluteURLString, request));
 				},
-		  }
+			}
 		: {};
 
 	return await getAssetFromKV(event, options);
