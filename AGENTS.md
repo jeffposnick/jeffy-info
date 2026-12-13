@@ -77,7 +77,7 @@ literal path. A new window script is picked up automatically: add
 
 ## Commands
 
-Node version: see `.nvmrc` / `volta` in `package.json` (Node 22; the `cf` CLI needs ^22.23, ^24.22 or ^26.12).
+Node version: see `.nvmrc` / `volta` in `package.json` (Node 26; the `cf` CLI needs ^22.23, ^24.22 or ^26.12).
 
 ```sh
 npm ci
