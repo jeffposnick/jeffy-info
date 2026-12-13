@@ -4,8 +4,8 @@ import got from 'got';
 import parser from 'node-html-parser';
 import {URL} from 'url';
 
-import {log} from './lib';
-import {Post, Site} from '../shared/types';
+import {log} from './lib.ts';
+import type {Post, Site} from '../shared/types.ts';
 
 async function main() {
 	const site: Site = await fse.readJSON('site/site.json');

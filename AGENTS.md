@@ -92,8 +92,12 @@ npm run stage         # cf deploy --mode staging (needs Cloudflare auth)
 `process.env.NODE_ENV` to `development` (verbose Workbox logging).
 
 There is no test suite, no CI config, and no `tsconfig.json`/type-check step;
-TypeScript is run via `tsm` and bundled by esbuild (which strips types without
-checking them). Verify changes with `npm run build` and, for runtime behavior,
+the build scripts in `src/build/` run directly under Node's native type
+stripping, and everything else is bundled by esbuild (neither checks types).
+Because Node runs `src/build/` and what it imports without bundling, those
+files must use only erasable syntax (no `enum`, `namespace` or parameter
+properties), write relative imports with the `.ts` extension, and use
+`import type` for type-only imports. Verify changes with `npm run build` and, for runtime behavior,
 `npm run dev`. Do not run `publish`/`stage` unless explicitly asked — they
 deploy to Cloudflare.
 
