@@ -67,6 +67,7 @@
     "esbuild@0.15.18": true,
     "esbuild@0.14.54": true,
     "esbuild@0.28.2": true,
-    "workerd@1.20261208.1": true
+    "workerd@1.20261208.1": true,
+    "fsevents@2.3.3": true
   }
 }
