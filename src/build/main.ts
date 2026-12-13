@@ -1,5 +1,3 @@
-import {globby} from 'globby';
-
 import {
 	BUILD_DIR,
 	bundleSWJS,
@@ -7,6 +5,7 @@ import {
 	clean,
 	copyStatic,
 	generateRSS,
+	glob,
 	hashFiles,
 	log,
 	minifyCSS,
@@ -31,7 +30,7 @@ async function main(): Promise<void> {
 	log('Copied static files.');
 
 	const posts: Array<RSSItem> = [];
-	const pages = await globby([`${PAGES_DIR}/**/*.md`]);
+	const pages = await glob([`${PAGES_DIR}/**/*.md`]);
 	for (const page of pages) {
 		const {html, data, jsonFile} = await processMarkdown(page);
 		log(`Wrote ${jsonFile}.`);
@@ -48,28 +47,26 @@ async function main(): Promise<void> {
 	await writeCollections(posts);
 	log(`Wrote metadata about ${posts.length} posts in the collection.`);
 
-	const windowTSFiles = await globby([`${WINDOW_SRC_DIR}/*.ts`]);
+	const windowTSFiles = await glob([`${WINDOW_SRC_DIR}/*.ts`]);
 	for (const windowTSFile of windowTSFiles) {
 		const bundledFile = await bundleWindowJS(windowTSFile);
 		log(`Wrote ${bundledFile}.`);
 	}
 
-	const cssFiles = await globby([`site/**/*.css`]);
+	const cssFiles = await glob([`site/**/*.css`]);
 	for (const cssFile of cssFiles) {
 		const minifiedFile = await minifyCSS(cssFile);
 		log(`Wrote ${minifiedFile}.`);
 	}
 
-	const filesToHash = await globby([
-		`${BUILD_DIR}/${STATIC_DIR}/**/*.{css,js}`,
-	]);
+	const filesToHash = await glob([`${BUILD_DIR}/${STATIC_DIR}/**/*.{css,js}`]);
 	await hashFiles(filesToHash);
 	log(`Renamed ${filesToHash.length} files with hashes.`);
 
 	const assetManifestFile = await writeManifest();
 	log(`Wrote ${assetManifestFile}.`);
 
-	const swSFiles = await globby([`${SW_SRC_DIR}/*.ts`]);
+	const swSFiles = await glob([`${SW_SRC_DIR}/*.ts`]);
 	for (const swSFile of swSFiles) {
 		const bundledFile = await bundleSWJS(swSFile);
 		log(`Wrote ${bundledFile}.`);

@@ -1,19 +1,15 @@
-import fse from 'fs-extra';
-import {globby} from 'globby';
-import got from 'got';
 import parser from 'node-html-parser';
-import {URL} from 'url';
 
-import {log} from './lib.ts';
+import {glob, log, readJSON} from './lib.ts';
 import type {Post, Site} from '../shared/types.ts';
 
 async function main() {
-	const site: Site = await fse.readJSON('site/site.json');
-	const files = await globby('dist/static/*/**/*.json');
+	const site: Site = await readJSON('site/site.json');
+	const files = await glob('dist/static/*/**/*.json');
 	for (const file of files) {
 		let shouldLog = true;
 
-		const post: Post = await fse.readJSON(file);
+		const post: Post = await readJSON(file);
 		const root = parser.parse(post.content);
 
 		const urls: Set<string> = new Set();
@@ -34,7 +30,13 @@ async function main() {
 
 		for (const url of urls) {
 			try {
-				await got.head(url);
+				const response = await fetch(url, {
+					method: 'HEAD',
+					signal: AbortSignal.timeout(30_000),
+				});
+				if (!response.ok) {
+					throw new Error(`HTTP ${response.status}`);
+				}
 			} catch (error) {
 				if (shouldLog) {
 					shouldLog = false;
