@@ -38,6 +38,12 @@
   "license": "Apache-2.0",
   "main": "dist/cf-sw.js",
   "name": "cf-worker",
+  "packageManager": "pnpm@10.28.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
   "prettier": {
     "arrowParens": "always",
     "bracketSpacing": false,
@@ -55,11 +61,11 @@
     "dev": "ENVIRONMENT_NAME=staging wrangler dev --env=staging",
     "format": "prettier --write \"{site,src,utils,static}/**/*.{ts,md,json,js}\"",
     "publish": "wrangler publish --env=$ENVIRONMENT_NAME",
-    "stage": "ENVIRONMENT_NAME=staging npm run publish"
+    "stage": "ENVIRONMENT_NAME=staging pnpm run publish"
   },
   "version": "1.0.0",
   "volta": {
     "node": "20.12.2",
-    "npm": "10.5.2"
+    "pnpm": "10.28.0"
   }
 }

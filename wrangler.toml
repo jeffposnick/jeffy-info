@@ -7,7 +7,7 @@ compatibility_date = "2022-07-26"
 bucket = "./dist/"
 
 [build]
-command = "npm run build"
+command = "pnpm run build"
 
 [env.production]
 name = "cf-worker"

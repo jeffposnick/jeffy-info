@@ -31,7 +31,7 @@ site/
   styles.css                   Site CSS (minified + hashed at build)
   site.json                    Site metadata (title, author, social handles…)
 src/
-  build/main.ts                Build entry point (`npm run build`)
+  build/main.ts                Build entry point (`pnpm run build`)
   build/lib.ts                 Build helpers: markdown, RSS, esbuild, hashing
   build/check-links.ts         External link checker over built post JSON
   service-worker/              Worker + browser SW entry points (see above)
@@ -69,24 +69,32 @@ literal path. A new window script is picked up automatically: add
 
 ## Commands
 
-Node version: see `.nvmrc` / `volta` in `package.json` (Node 20).
+The package manager is **pnpm** (version pinned by `packageManager` in
+`package.json`; `corepack enable` will provide it). Don't use npm or yarn,
+and don't commit a `package-lock.json`. Node version: see `.nvmrc` / `volta`
+in `package.json` (Node 20).
 
 ```sh
-npm ci
-npm run build         # produce dist/
-npm run check-links   # HEAD-request external links in built posts (needs network; run after build)
-npm run format        # prettier --write over site/, src/, static/
-npm run dev           # wrangler dev against the staging env (needs Cloudflare auth)
-npm run stage         # publish to staging (needs Cloudflare auth)
+pnpm install --frozen-lockfile
+pnpm run build         # produce dist/
+pnpm run check-links   # HEAD-request external links in built posts (needs network; run after build)
+pnpm run format        # prettier --write over site/, src/, static/
+pnpm run dev           # wrangler dev against the staging env (needs Cloudflare auth)
+pnpm run stage         # publish to staging (needs Cloudflare auth)
 ```
+
+Always spell out `pnpm run publish`: bare `pnpm publish` is pnpm's built-in
+registry publish command, not this repo's Cloudflare deploy script. Only
+packages listed in `pnpm.onlyBuiltDependencies` (currently `esbuild`) may run
+install scripts; add to that list if a new dependency needs one.
 
 `ENVIRONMENT_NAME=staging` disables minification and sets the browser SW's
 `process.env.NODE_ENV` to `development` (verbose Workbox logging).
 
 There is no test suite, no CI config, and no `tsconfig.json`/type-check step;
 TypeScript is run via `tsm` and bundled by esbuild (which strips types without
-checking them). Verify changes with `npm run build` and, for runtime behavior,
-`npm run dev`. Do not run `publish`/`stage` unless explicitly asked — they
+checking them). Verify changes with `pnpm run build` and, for runtime behavior,
+`pnpm run dev`. Do not run `publish`/`stage` unless explicitly asked — they
 deploy to Cloudflare.
 
 ## Writing posts
@@ -114,7 +122,7 @@ referenced as `/static/images/...`. Lint rules in `.markdownlint.json`
 ## Code style
 
 Prettier config lives in `package.json`: **tabs**, single quotes, trailing
-commas, no bracket spacing (`{foo}`), 80-column width. Run `npm run format`
+commas, no bracket spacing (`{foo}`), 80-column width. Run `pnpm run format`
 before committing. Imports use the `{named}` style seen throughout; relative
 imports into `site/` and `dist/` from the SW code are intentional.
 
