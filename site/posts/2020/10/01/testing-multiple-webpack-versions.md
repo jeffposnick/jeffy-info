@@ -21,14 +21,14 @@ We've got an [extensive test suite](https://github.com/GoogleChrome/workbox/tree
 
 In my case, I ran:
 
-```text
+```sh
 npm install --save-dev webpack-v4@npm:webpack
 npm install --save-dev webpack-v5@npm:webpack@5.0.0-rc.3
 ```
 
 After running that, my `package.json` included:
 
-```text
+```json
 "devDependencies": {
   "webpack-v4": "npm:webpack@^4.44.2",
   "webpack-v5": "npm:webpack@^5.0.0-rc.3"

@@ -4,9 +4,9 @@ import {Feed} from 'feed';
 import {minify} from 'csso';
 import {esbuild as tempura} from 'tempura/plugins';
 import esbuild from 'esbuild';
+import shiki from '@shikijs/markdown-it';
 import MarkdownIt from 'markdown-it';
 import mdAnchor from 'markdown-it-anchor';
-import mdHighlight from 'markdown-it-highlightjs';
 import path from 'node:path';
 import {parse as parseYAML} from 'yaml';
 
@@ -29,10 +29,11 @@ const md = new MarkdownIt({
 	.use(mdAnchor, {
 		permalink: mdAnchor.permalink.headerLink(),
 	})
-	.use(mdHighlight, {
-		auto: false,
-		code: false,
-	});
+	.use(
+		await shiki({
+			theme: 'light-plus',
+		}),
+	);
 
 const frontMatterRegexp = /^---\r?\n([\s\S]*?)^---\r?\n/m;
 const dateRegexp = /(?<year>\d{4})\/(?<month>\d{2})\/(?<day>\d{2})/;
