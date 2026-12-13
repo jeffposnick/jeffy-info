@@ -24,7 +24,7 @@ export function registerRoutes(router: Router, loadStatic: StaticLoader) {
 			new URLPatternMatcher({pathname: '/'}).matcher,
 			streamingStrategy(
 				[
-					() => Templates.Start({assetManifest, site}),
+					() => Templates.Start({assetManifest, home: true, site}),
 					async ({event}: {event: ExtendableEvent}) => {
 						const jsonURL = `/static/collections.json`;
 						try {

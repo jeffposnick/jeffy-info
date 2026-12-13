@@ -1,5 +1,5 @@
 {{#expect assetManifest, collections}}
-    <div class="home">
+    <main class="home">
       <ul class="post-list">
         {{#each collections.posts as post}}
         <li data-json-file="/static{{{ post.url.replace('.html', '.json') }}}">
@@ -11,7 +11,7 @@
         </li>
         {{/each}}
       </ul>
-    </div>
+    </main>
     <script type="module">
       import {setupOfflineListeners} from '{{{ assetManifest['index.js'] }}}';
 

@@ -1,4 +1,4 @@
-{{#expect assetManifest, site}}
+{{#expect assetManifest, home, site}}
 <!DOCTYPE html>
 <html lang="en" itemscope itemtype="http://schema.org/Blog">
   <head>
@@ -18,6 +18,10 @@
     <link href="https://hachyderm.io/@jeffposnick" rel="me">
   </head>
   <body>
-    <div class="site-header" role="banner">
+    <header class="site-header">
+      {{#if home}}
+      <h1><a href="{{{ site.baseurl }}}">{{{ site.title }}}</a></h1>
+      {{#else}}
       <a href="{{{ site.baseurl }}}">{{{ site.title }}}</a>
-    </div>
+      {{/if}}
+    </header>
