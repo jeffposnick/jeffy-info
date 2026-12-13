@@ -54,7 +54,7 @@
     "check-links": "tsm src/build/check-links.ts",
     "dev": "ENVIRONMENT_NAME=staging cf dev --mode staging",
     "format": "prettier --write \"{site,src,utils,static}/**/*.{ts,md,json,js}\"",
-    "publish": "cf deploy ${ENVIRONMENT_NAME:+--mode $ENVIRONMENT_NAME}",
+    "publish": "npm run build && cf deploy ${ENVIRONMENT_NAME:+--mode $ENVIRONMENT_NAME}",
     "stage": "ENVIRONMENT_NAME=staging npm run publish"
   },
   "type": "module",

@@ -135,6 +135,9 @@ imports into `site/` and `dist/` from the SW code are intentional.
   Pick the Worker with `--mode staging|production`; with no mode, it's
   `cf-worker-dev`. `cf` writes its build output and types to `.cloudflare/`
   (gitignored).
+  `npm run publish` runs `npm run build` before `cf deploy` because `cf deploy`
+  checks that `dist/` exists before it runs the build command, so it fails on a
+  fresh checkout (`cf dev` builds first and doesn't need this).
 - Changing `HASH_CHARS` in `src/shared/constants.ts` affects both the build's
   hashing and the SW's hashed-URL detection — keep them in agreement (they
   share the constant).
