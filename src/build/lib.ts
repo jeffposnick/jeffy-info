@@ -130,12 +130,24 @@ export async function bundleSWJS(file: string): Promise<string> {
 					: `"production"`,
 		},
 		entryPoints: [file],
-		format: 'iife',
+		// The Cloudflare Worker is an ES module; the browser SW is a classic script.
+		format: name === CF_SW ? 'esm' : 'iife',
 		minify: process.env.ENVIRONMENT_NAME === 'staging' ? false : true,
 		plugins: [tempuraTransform()],
 	});
 
 	return outfile;
+}
+
+// Files in BUILD_DIR that are build inputs for the Worker, and shouldn't be
+// uploaded as publicly served static assets.
+export async function writeAssetsIgnore(): Promise<string> {
+	const assetsIgnoreFile = path.join(BUILD_DIR, '.assetsignore');
+	await fse.writeFile(
+		assetsIgnoreFile,
+		[`${CF_SW}.js`, 'asset-manifest.json'].join('\n') + '\n',
+	);
+	return assetsIgnoreFile;
 }
 
 export async function bundleWindowJS(file: string): Promise<string> {

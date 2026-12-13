@@ -16,6 +16,7 @@ import {
 	STATIC_DIR,
 	SW_SRC_DIR,
 	WINDOW_SRC_DIR,
+	writeAssetsIgnore,
 	writeCollections,
 	writeManifest,
 } from './lib';
@@ -73,6 +74,9 @@ async function main(): Promise<void> {
 		const bundledFile = await bundleSWJS(swSFile);
 		log(`Wrote ${bundledFile}.`);
 	}
+
+	const assetsIgnoreFile = await writeAssetsIgnore();
+	log(`Wrote ${assetsIgnoreFile}.`);
 }
 
 // @ts-ignore

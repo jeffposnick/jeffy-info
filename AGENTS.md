@@ -8,15 +8,19 @@ The source and build pipeline for the blog at https://jeffy.info ("thirty-four")
 It is an **isomorphic service worker rendering** site: the same routing and
 templating code runs in two places:
 
-1. **Cloudflare Worker** (`src/service-worker/cf-sw.ts`) — renders HTML at the
-   edge, reading static JSON/assets from Workers KV via
-   `@cloudflare/kv-asset-handler`.
+1. **Cloudflare Worker** (`src/service-worker/cf-sw.ts`, ES module format) —
+   renders HTML at the edge, reading static JSON through the Workers Static
+   Assets binding (`env.ASSETS`). Only `/` and `/*.html` run the Worker first
+   (`run_worker_first` in `wrangler.toml`); other files in `dist/` are served
+   directly as static assets.
 2. **Browser service worker** (`src/service-worker/service-worker.ts`) — once
    installed, renders the same HTML locally from cached JSON using Workbox.
 
-Both entry points call `registerRoutes(loadStatic)` from
-`src/service-worker/shared/common.ts`; they differ only in how `loadStatic`
-fetches a resource. Keep shared logic in `shared/` so the two stay in sync.
+Both entry points call `registerRoutes(router, loadStatic)` from
+`src/service-worker/shared/common.ts` with their own Workbox `Router`; they
+differ only in how `loadStatic` fetches a resource and how requests reach the
+router (a `fetch` listener in the browser, `router.handleRequest()` in the
+Worker's `fetch` handler). Keep shared logic in `shared/` so the two stay in sync.
 
 There is no server-side HTML at build time. Posts are compiled to JSON, and
 HTML is streamed at request time (`workbox-streams`) as
@@ -61,6 +65,9 @@ Order matters:
    `name -> /static/<hash>~<name>`.
 6. Bundle the service workers to `dist/cf-sw.js` and `dist/service-worker.js`.
    These **import `dist/asset-manifest.json`**, so they must be bundled last.
+   `cf-sw.js` is bundled as ESM; `service-worker.js` as an IIFE.
+7. Write `dist/.assetsignore` so `cf-sw.js` and `asset-manifest.json` aren't
+   uploaded as public static assets.
 
 Templates reference assets through `assetManifest['<name>.js']`, never by a
 literal path. A new window script is picked up automatically: add
@@ -69,7 +76,7 @@ literal path. A new window script is picked up automatically: add
 
 ## Commands
 
-Node version: see `.nvmrc` / `volta` in `package.json` (Node 20).
+Node version: see `.nvmrc` / `volta` in `package.json` (Node 22; Wrangler 4 needs ≥ 22.19).
 
 ```sh
 npm ci
@@ -126,6 +133,8 @@ imports into `site/` and `dist/` from the SW code are intentional.
   share the constant).
 - The browser SW uses stale-while-revalidate for JSON and broadcasts updates;
   `src/window/end.ts` reloads the page when a `.json` update arrives.
-- `cf-sw.ts` stubs `self.location` because Workbox expects it in a SW context.
+- `cf-sw.ts` stubs `self.location` because Workbox expects it in a SW context,
+  and passes Workbox a small `WorkerFetchEvent` (request, env, `waitUntil`
+  forwarded to `ctx.waitUntil`) in place of a real `FetchEvent`.
 - Templates use tempura: `{{#expect ...}}` declares inputs, `{{{ }}}` is raw
   output, `{{ }}` is escaped, and expressions are plain JavaScript.

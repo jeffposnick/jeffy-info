@@ -3,6 +3,7 @@ declare const self: ServiceWorkerGlobalScope;
 
 import {BASE64_URL_CHARACTER_CLASS} from 'remove-filename-hash';
 import {BroadcastUpdatePlugin} from 'workbox-broadcast-update';
+import {Router} from 'workbox-routing';
 import {CacheFirst, StaleWhileRevalidate} from 'workbox-strategies';
 
 import {registerRoutes, StaticLoader} from './shared/common';
@@ -50,4 +51,7 @@ const loadStatic: StaticLoader = async (event, urlOverride) => {
 	});
 };
 
-registerRoutes(loadStatic);
+const router = new Router();
+router.addFetchListener();
+router.addCacheListener();
+registerRoutes(router, loadStatic);
