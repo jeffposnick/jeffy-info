@@ -42,7 +42,9 @@
     "format:check": "oxfmt --check",
     "lint": "oxlint",
     "publish": "npm run build && cf deploy ${ENVIRONMENT_NAME:+--mode $ENVIRONMENT_NAME}",
-    "stage": "ENVIRONMENT_NAME=staging npm run publish"
+    "pretest": "npm run build",
+    "stage": "ENVIRONMENT_NAME=staging npm run publish",
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "type": "module",
   "version": "1.0.0",

@@ -45,6 +45,7 @@ src/
     shared/URLPatternMatcher.ts       URLPattern -> Workbox route matcher
   window/*.ts                  Page-side scripts, each bundled to dist/static/<name>.js
   shared/                      Types and constants shared by all contexts
+test/*.test.ts                 node:test suites run against dist/ (see Commands)
 static/                        Images, web app manifest, logo; copied to dist/static
 cloudflare.config.ts           Cloudflare Worker config for the `cf` CLI (dev / staging / production modes)
 wrangler.config.ts             Build settings for Wrangler, which `cf` uses to build this project
@@ -82,6 +83,7 @@ Node version: see `.nvmrc` / `volta` in `package.json` (Node 26; the `cf` CLI ne
 ```sh
 npm ci
 npm run build         # produce dist/
+npm test              # build, then run node:test suites in test/ against dist/
 npm run check-links   # HEAD-request external links in built posts (needs network; run after build)
 npm run format        # oxfmt: format the repo in place
 npm run format:check  # oxfmt --check: report unformatted files
@@ -93,7 +95,18 @@ npm run stage         # cf deploy --mode staging (needs Cloudflare auth)
 `ENVIRONMENT_NAME=staging` disables minification and sets the browser SW's
 `process.env.NODE_ENV` to `development` (verbose Workbox logging).
 
-There is no test suite, no CI config, and no `tsconfig.json`/type-check step;
+`npm test` runs `node --test` over `test/**/*.test.ts` after a `pretest`
+build. `test/build.test.ts` checks the build output (hashed assets and the
+manifest, post JSON, `collections.json`, RSS); `test/worker.test.ts` imports
+`dist/cf-sw.js` and calls its `fetch` handler with a fake `ASSETS` binding
+that serves files from `dist/` (honoring `.assetsignore`), so it covers the
+shared routes and templates end to end. Test files follow the same
+erasable-syntax rules as `src/build/`, since Node runs them directly.
+
+GitHub Actions (`.github/workflows/test.yml`) runs `npm test` on pushes to
+`cf-worker` and on pull requests.
+
+There is no `tsconfig.json`/type-check step;
 the build scripts in `src/build/` run directly under Node's native type
 stripping, and everything else is bundled by esbuild (neither checks types).
 Because Node runs `src/build/` and what it imports without bundling, those
