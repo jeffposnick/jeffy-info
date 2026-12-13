@@ -38,7 +38,6 @@
   "license": "Apache-2.0",
   "main": "dist/cf-sw.js",
   "name": "cf-worker",
-  "packageManager": "pnpm@10.28.0",
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"

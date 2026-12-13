@@ -69,10 +69,13 @@ literal path. A new window script is picked up automatically: add
 
 ## Commands
 
-The package manager is **pnpm** (version pinned by `packageManager` in
-`package.json`; `corepack enable` will provide it). Don't use npm or yarn,
-and don't commit a `package-lock.json`. Node version: see `.nvmrc` / `volta`
-in `package.json` (Node 22; Cloudflare Pages fetches pnpm via corepack, which needs Node ≥ 22.22.2).
+The package manager is **pnpm** 10 (lockfile `pnpm-lock.yaml`). Don't use
+npm or yarn, and don't commit a `package-lock.json`. pnpm is deliberately
+**not** pinned with a `packageManager` field: Cloudflare Pages picks pnpm from
+the lockfile and uses the pnpm bundled in its build image. (A `packageManager`
+field makes Pages fetch pnpm through corepack instead, which has broken the
+build before.) Node **is** pinned in `.nvmrc` (Node 22), which Pages reads;
+`volta` in `package.json` mirrors it for local use. Keep the two in sync.
 
 ```sh
 pnpm install --frozen-lockfile
