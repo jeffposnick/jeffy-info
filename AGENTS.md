@@ -72,7 +72,7 @@ literal path. A new window script is picked up automatically: add
 The package manager is **pnpm** (version pinned by `packageManager` in
 `package.json`; `corepack enable` will provide it). Don't use npm or yarn,
 and don't commit a `package-lock.json`. Node version: see `.nvmrc` / `volta`
-in `package.json` (Node 20).
+in `package.json` (Node 22; Cloudflare Pages fetches pnpm via corepack, which needs Node ≥ 22.22.2).
 
 ```sh
 pnpm install --frozen-lockfile
