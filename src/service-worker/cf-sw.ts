@@ -1,10 +1,4 @@
-/// <reference lib="webworker"/>
-
-import {
-	getAssetFromKV,
-	mapRequestToAsset,
-	NotFoundError,
-} from '@cloudflare/kv-asset-handler';
+import {Router} from 'workbox-routing';
 
 import {registerRoutes, StaticLoader} from './shared/common';
 
@@ -23,27 +17,41 @@ if (!('location' in self)) {
 	});
 }
 
-const loadStatic: StaticLoader = async (event, urlOverride) => {
-	const options = urlOverride
-		? {
-				mapRequestToAsset: (request: Request) => {
-					const absoluteURLString = new URL(urlOverride, request.url).href;
-					return mapRequestToAsset(new Request(absoluteURLString, request));
-				},
-		  }
-		: {};
+// Workbox's route handlers expect a FetchEvent. ES module Workers don't have
+// one, so this provides the parts Workbox uses (request and waitUntil), along
+// with the env needed to reach the static assets binding.
+class WorkerFetchEvent {
+	constructor(
+		readonly request: Request,
+		readonly env: Env,
+		private readonly ctx: ExecutionContext,
+	) {}
 
-	try {
-		return await getAssetFromKV(event, options);
-	} catch (err) {
-		if (err instanceof NotFoundError) {
-			return new Response('', {
-				status: 404,
-				statusText: 'Not Found',
-			});
-		}
-		throw err;
+	waitUntil(promise: Promise<unknown>) {
+		this.ctx.waitUntil(promise);
 	}
+}
+
+const loadStatic: StaticLoader = (event, urlOverride) => {
+	// The shared routes are typed against the browser's FetchEvent; in this
+	// Worker, every event they receive is the WorkerFetchEvent created below.
+	const {env, request} = event as unknown as WorkerFetchEvent;
+	const assetRequest = urlOverride
+		? new Request(new URL(urlOverride, request.url), request)
+		: request;
+	return env.ASSETS.fetch(assetRequest);
 };
 
-registerRoutes(loadStatic);
+const router = new Router();
+registerRoutes(router, loadStatic);
+
+export default {
+	async fetch(request, env, ctx) {
+		const event = new WorkerFetchEvent(request, env, ctx);
+		const response = router.handleRequest({
+			event: event as unknown as FetchEvent,
+			request,
+		});
+		return response ?? env.ASSETS.fetch(request);
+	},
+} satisfies ExportedHandler<Env>;
