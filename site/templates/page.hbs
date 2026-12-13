@@ -1,5 +1,5 @@
 {{#expect assetManifest, content, page, site}}
-    <div class="page-content" role="main">
+    <main class="page-content">
       <div class="wrapper">
         <h1 class="post-header"><a href="">{{{ page.title }}}</a></h1>
         <p class="post-meta">{{{ page.date }}}</p>
@@ -7,7 +7,7 @@
           {{{ content }}}
         </div>
       </div>
-    </div>
+    </main>
     <script type="module">
       import {setMetadata} from '{{{ assetManifest['page.js'] }}}';
 
