@@ -80,6 +80,14 @@ literal path. A new window script is picked up automatically: add
 
 Node version: see `.nvmrc` / `volta` in `package.json` (Node 26; the `cf` CLI needs ^22.23, ^24.22 or ^26.12).
 
+In Claude Code cloud sessions, use the `jeffy-info` environment. Its setup
+script installs the Node version in `.nvmrc` with nvm, links it into
+`/root/.local/bin` (ahead of the image's default Node 22 on `PATH`) and runs
+`npm ci`. The Default environment has no setup script, so it runs Node 22,
+where tests that use `RegExp.escape` fail. If `node --version` isn't the
+`.nvmrc` version, run `. /opt/nvm/nvm.sh && nvm install` in the repo
+before building or testing.
+
 ```sh
 npm ci
 npm run build         # produce dist/
