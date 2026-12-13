@@ -19,9 +19,9 @@ import {
 	writeAssetsIgnore,
 	writeCollections,
 	writeManifest,
-} from './lib';
+} from './lib.ts';
 
-import {RSSItem} from '../shared/types';
+import type {RSSItem} from '../shared/types.ts';
 
 async function main(): Promise<void> {
 	await clean();

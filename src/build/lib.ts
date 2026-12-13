@@ -11,8 +11,8 @@ import mdHighlight from 'markdown-it-highlightjs';
 import path from 'path';
 import tinydate from 'tinydate';
 
-import {Page, Post, RSSItem, Site} from '../shared/types';
-import {HASH_CHARS} from '../shared/constants';
+import type {Page, Post, RSSItem, Site} from '../shared/types.ts';
+import {HASH_CHARS} from '../shared/constants.ts';
 
 export const BROWSER_SW = 'service-worker';
 export const BUILD_DIR = 'dist';
