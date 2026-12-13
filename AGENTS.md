@@ -83,7 +83,9 @@ Node version: see `.nvmrc` / `volta` in `package.json` (Node 26; the `cf` CLI ne
 npm ci
 npm run build         # produce dist/
 npm run check-links   # HEAD-request external links in built posts (needs network; run after build)
-npm run format        # prettier --write over site/, src/, static/
+npm run format        # oxfmt: format the repo in place
+npm run format:check  # oxfmt --check: report unformatted files
+npm run lint          # oxlint
 npm run dev           # cf dev --mode staging: local dev server
 npm run stage         # cf deploy --mode staging (needs Cloudflare auth)
 ```
@@ -111,7 +113,7 @@ title: Post title
 excerpt: One-line summary shown on the index and in RSS.
 tags:
   - post
-scripts:        # optional: window bundles to load on this page
+scripts: # optional: window bundles to load on this page
   - mastodon.js
 ---
 
@@ -125,9 +127,13 @@ referenced as `/static/images/...`. Lint rules in `.markdownlint.json`
 
 ## Code style
 
-Prettier config lives in `package.json`: **tabs**, single quotes, trailing
-commas, no bracket spacing (`{foo}`), 80-column width. Run `npm run format`
-before committing. Imports use the `{named}` style seen throughout; relative
+Formatting is [oxfmt](https://oxc.rs/docs/guide/usage/formatter) (Prettier-
+compatible), configured in `.oxfmtrc.json`: **tabs**, single quotes, trailing
+commas, no bracket spacing (`{foo}`), 80-column width. The `.hbs` templates are
+ignored (oxfmt's Handlebars parser rejects tempura's `{{#expect}}`), as are
+`package.json` and `package-lock.json` (npm rewrites them with spaces). Linting
+is [oxlint](https://oxc.rs/docs/guide/usage/linter), configured in
+`.oxlintrc.json`. Run `npm run format` and `npm run lint` before committing. Imports use the `{named}` style seen throughout; relative
 imports into `site/` and `dist/` from the SW code are intentional.
 
 ## Gotchas
