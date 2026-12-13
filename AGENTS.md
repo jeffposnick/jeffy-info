@@ -11,7 +11,7 @@ templating code runs in two places:
 1. **Cloudflare Worker** (`src/service-worker/cf-sw.ts`, ES module format) —
    renders HTML at the edge, reading static JSON through the Workers Static
    Assets binding (`env.ASSETS`). Only `/` and `/*.html` run the Worker first
-   (`run_worker_first` in `wrangler.toml`); other files in `dist/` are served
+   (`runWorkerFirst` in `cloudflare.config.ts`); other files in `dist/` are served
    directly as static assets.
 2. **Browser service worker** (`src/service-worker/service-worker.ts`) — once
    installed, renders the same HTML locally from cached JSON using Workbox.
@@ -46,7 +46,8 @@ src/
   window/*.ts                  Page-side scripts, each bundled to dist/static/<name>.js
   shared/                      Types and constants shared by all contexts
 static/                        Images, web app manifest, logo; copied to dist/static
-wrangler.toml                  Cloudflare Worker config (staging / production envs)
+cloudflare.config.ts           Cloudflare Worker config for the `cf` CLI (dev / staging / production modes)
+wrangler.config.ts             Build settings for Wrangler, which `cf` uses to build this project
 ```
 
 ## Build pipeline (`src/build/main.ts`)
@@ -76,15 +77,15 @@ literal path. A new window script is picked up automatically: add
 
 ## Commands
 
-Node version: see `.nvmrc` / `volta` in `package.json` (Node 22; Wrangler 4 needs ≥ 22.19).
+Node version: see `.nvmrc` / `volta` in `package.json` (Node 22; the `cf` CLI needs ^22.23, ^24.22 or ^26.12).
 
 ```sh
 npm ci
 npm run build         # produce dist/
 npm run check-links   # HEAD-request external links in built posts (needs network; run after build)
 npm run format        # prettier --write over site/, src/, static/
-npm run dev           # wrangler dev against the staging env (needs Cloudflare auth)
-npm run stage         # publish to staging (needs Cloudflare auth)
+npm run dev           # cf dev --mode staging: local dev server
+npm run stage         # cf deploy --mode staging (needs Cloudflare auth)
 ```
 
 `ENVIRONMENT_NAME=staging` disables minification and sets the browser SW's
@@ -128,6 +129,12 @@ imports into `site/` and `dist/` from the SW code are intentional.
 ## Gotchas
 
 - `dist/` and `node_modules/` are gitignored; never commit build output.
+- Use the `cf` CLI (`npx cf ...`), not `wrangler`, for dev and deploy commands:
+  the project is configured by `cloudflare.config.ts`, and there is no
+  `wrangler.toml`. Wrangler stays installed only because `cf` uses it to build.
+  Pick the Worker with `--mode staging|production`; with no mode, it's
+  `cf-worker-dev`. `cf` writes its build output and types to `.cloudflare/`
+  (gitignored).
 - Changing `HASH_CHARS` in `src/shared/constants.ts` affects both the build's
   hashing and the SW's hashed-URL detection — keep them in agreement (they
   share the constant).
